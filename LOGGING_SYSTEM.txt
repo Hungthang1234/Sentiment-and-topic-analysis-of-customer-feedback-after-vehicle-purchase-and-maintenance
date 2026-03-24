@@ -1,0 +1,155 @@
+================================================================================
+                    TÍCH HỢP LOGGING VÀO HỆ THỐNG
+================================================================================
+
+📅 Ngày: 14/12/2025
+✅ Đã hoàn thành tích hợp logging system
+
+================================================================================
+TÍNH NĂNG ĐÃ THÊM
+================================================================================
+
+1. ✅ TRAINING LOGGER
+   - File: training_logger.py
+   - Chức năng:
+     • Lưu log mỗi lần training
+     • Lưu thông tin model performance
+     • Lưu cấu hình training
+     • Giữ lịch sử 20 lần training gần nhất
+
+2. ✅ LOG FILES
+   - models/logs/training_history.json - Lịch sử đầy đủ
+   - models/logs/latest_training.json - Thông tin mới nhất
+
+3. ✅ WEB INTERFACE CẢI TIẾN
+   - Hiển thị thông tin model ngay trên trang chủ:
+     • Tổng số samples
+     • F1-Score
+     • Số samples train/test
+     • Số hãng xe
+     • Thời gian cập nhật
+
+4. ✅ API ENDPOINT
+   - GET /api/model-info - Lấy thông tin model
+
+5. ✅ SCRIPTS
+   - view_training_history.py - Xem lịch sử training
+
+================================================================================
+THÔNG TIN LOG ĐƯỢC LƯU
+================================================================================
+
+{
+  "timestamp": "2025-12-14 21:22:24",
+  "total_samples": 30000,
+  "train_samples": 24000,
+  "test_samples": 6000,
+  "num_files": 47,
+  "brands": ["Acura", "Audi", "BMW", "Toyota", ...],
+  "class_distribution": {
+    "negative": 10000,
+    "neutral": 10000,
+    "positive": 10000
+  },
+  "models": {
+    "LinearSVC": {
+      "f1_macro": 0.9564,
+      "f1_negative": 0.9782,
+      "f1_neutral": 0.9423,
+      "f1_positive": 0.9485
+    },
+    "LogisticRegression": {
+      "f1_macro": 0.9465,
+      "f1_negative": 0.9542,
+      "f1_neutral": 0.9441,
+      "f1_positive": 0.9414
+    }
+  },
+  "config": {
+    "max_features": 200000,
+    "ngram_range": "(1, 2)",
+    "use_group_split": false,
+    "random_state": 42
+  }
+}
+
+================================================================================
+CÁCH SỬ DỤNG
+================================================================================
+
+1. Train model (tự động lưu log):
+   python train_model_advanced.py
+
+2. Xem thông tin model trên web:
+   python chatbox_server.py
+   Mở: http://localhost:8000
+   → Thông tin model hiển thị ở đầu trang
+
+3. Xem lịch sử training:
+   python view_training_history.py
+
+4. Truy cập API:
+   GET http://localhost:8000/api/model-info
+
+================================================================================
+LỢI ÍCH
+================================================================================
+
+✅ Theo dõi hiệu suất model qua các lần training
+✅ So sánh các phiên bản model
+✅ Hiển thị thông tin minh bạch cho người dùng
+✅ Dễ dàng debug và tối ưu
+✅ Lưu trữ lịch sử training để tham khảo
+
+================================================================================
+CẤU TRÚC FILE
+================================================================================
+
+project/
+├── training_logger.py           # Module logging
+├── train_model_advanced.py      # Training script (có logging)
+├── chatbox_server.py            # Web server (hiển thị model info)
+├── view_training_history.py     # Script xem lịch sử
+└── models/
+    ├── logs/
+    │   ├── training_history.json     # Lịch sử đầy đủ
+    │   └── latest_training.json      # Thông tin mới nhất
+    ├── sentiment_model.pkl
+    ├── m1_tfidf_linearsvc.pkl
+    └── m2_tfidf_logreg.pkl
+
+================================================================================
+DEMO WEB INTERFACE
+================================================================================
+
+Trên web sẽ hiển thị:
+
+┌─────────────────────────────────────────────────────────┐
+│  🚗 AI Đánh Giá Xe Hơi                                  │
+│  Phân tích cảm xúc và đề xuất rating cho bình luận về xe│
+│                                                          │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │ 📊 Thông tin Model                               │   │
+│  ├─────────────────────────────────────────────────┤   │
+│  │ Tổng mẫu: 30,000        F1-Score: 94.7%         │   │
+│  │ Train: 24,000 samples   Test: 6,000 samples     │   │
+│  │ Hãng xe: 47 brands      Cập nhật: 21:22:24      │   │
+│  └─────────────────────────────────────────────────┘   │
+│                                                          │
+│  Nhập bình luận của bạn:                                │
+│  [________________________________]                      │
+│  [      Phân Tích      ]                                │
+└─────────────────────────────────────────────────────────┘
+
+================================================================================
+NEXT STEPS (TÙY CHỌN)
+================================================================================
+
+Có thể mở rộng thêm:
+- [ ] Export log ra CSV/Excel
+- [ ] Vẽ biểu đồ so sánh hiệu suất
+- [ ] Email/notification khi training xong
+- [ ] Dashboard để xem metrics theo thời gian
+- [ ] A/B testing giữa các model versions
+
+================================================================================

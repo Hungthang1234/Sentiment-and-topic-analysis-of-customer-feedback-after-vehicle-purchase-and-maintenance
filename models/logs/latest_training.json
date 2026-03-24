@@ -1,0 +1,81 @@
+{
+  "total_samples": 30000,
+  "train_samples": 24000,
+  "test_samples": 6000,
+  "num_files": 47,
+  "brands": [
+    "Acura",
+    "Alfaromeo",
+    "Amgeneral",
+    "Audi",
+    "Bentley",
+    "Bmw",
+    "Bugatti",
+    "Buick",
+    "Cadillac",
+    "Chevrolet",
+    "Chrysler",
+    "Dodge",
+    "Ferrari",
+    "Fiat",
+    "Ford",
+    "Genesis",
+    "Gmc",
+    "Honda",
+    "Hummer",
+    "Hyundai",
+    "Infiniti",
+    "Isuzu",
+    "Jaguar",
+    "Jeep",
+    "Kia",
+    "Land Rover",
+    "Lexus",
+    "Lincoln",
+    "Lotus",
+    "Maserati",
+    "Maybach",
+    "Mazda",
+    "Mclaren",
+    "Mercedes Benz",
+    "Mercury",
+    "Mini",
+    "Mitsubishi",
+    "Nissan",
+    "Pontiac",
+    "Ram",
+    "Rolls Royce",
+    "Subaru",
+    "Suzuki",
+    "Tesla",
+    "Toyota",
+    "Volkswagen",
+    "Volvo"
+  ],
+  "class_distribution": {
+    "negative": 10000,
+    "neutral": 10000,
+    "positive": 10000
+  },
+  "models": {
+    "LinearSVC": {
+      "f1_macro": 0.9563588036540288,
+      "f1_negative": 0.9782342871117633,
+      "f1_neutral": 0.9423127120856173,
+      "f1_positive": 0.9485294117647058
+    },
+    "LogisticRegression": {
+      "f1_macro": 0.9465358815387126,
+      "f1_negative": 0.9541636669066474,
+      "f1_neutral": 0.9440928270042194,
+      "f1_positive": 0.941351150705271
+    }
+  },
+  "config": {
+    "max_features": 200000,
+    "ngram_range": "(1, 2)",
+    "use_group_split": false,
+    "random_state": 42
+  },
+  "timestamp": "2025-12-14 21:22:24"
+}

@@ -1,0 +1,122 @@
+================================================================================
+                    THÔNG TIN MÔ HÌNH SENTIMENT ANALYSIS
+================================================================================
+
+📅 Ngày huấn luyện: 14/12/2025
+📦 Tên file: sentiment_model.pkl
+📏 Kích thước: ~3 MB
+
+================================================================================
+THÔNG SỐ MÔ HÌNH
+================================================================================
+
+Thuật toán: Logistic Regression
+Vector hóa: TfidfVectorizer
+- Ngram range: (1, 2)
+- Max features: 50,000
+- Stop words: English
+- Min document frequency: 2
+
+================================================================================
+DỮ LIỆU HUẤN LUYỆN
+================================================================================
+
+Tổng số mẫu: 9,999 records
+Phân bố cân bằng:
+  - Negative: 3,333 (33.3%)
+  - Neutral:  3,333 (33.3%)
+  - Positive: 3,333 (33.3%)
+
+Nguồn dữ liệu: 15 CSV files từ thư mục "Đánh giá và xếp hạng xe hơi"
+Số dòng mỗi file: 1,000 records
+
+================================================================================
+HIỆU SUẤT MÔ HÌNH (Test Set: 2,000 mẫu)
+================================================================================
+
+Overall Metrics:
+  - Accuracy:  91.0%
+  - F1-Macro:  90.9%
+
+Chi tiết theo class:
+  
+  NEGATIVE:
+    - Precision: 90.2%
+    - Recall:    99.5%
+    - F1-Score:  94.6%
+  
+  NEUTRAL:
+    - Precision: 99.0%
+    - Recall:    77.7%
+    - F1-Score:  87.1%
+  
+  POSITIVE:
+    - Precision: 86.3%
+    - Recall:    96.0%
+    - F1-Score:  90.8%
+
+================================================================================
+CÁCH SỬ DỤNG MODEL
+================================================================================
+
+1. Load model:
+   ```python
+   import joblib
+   model = joblib.load("models/sentiment_model.pkl")
+   ```
+
+2. Chuẩn hóa text:
+   ```python
+   import re
+   def normalize_text(s):
+       s = s.lower()
+       s = re.sub(r"<[^>]+>", " ", s)
+       s = re.sub(r"http\S+|www\.\S+", " ", s)
+       s = re.sub(r"(.)\1{2,}", r"\1\1", s)
+       s = re.sub(r"\s+", " ", s).strip()
+       return s
+   ```
+
+3. Dự đoán:
+   ```python
+   text = "Great car, love it!"
+   clean_text = normalize_text(text)
+   prediction = model.predict([clean_text])[0]
+   probabilities = model.predict_proba([clean_text])[0]
+   ```
+
+================================================================================
+KẾT QUẢ TEST MẪU
+================================================================================
+
+✅ "The service was terrible, waited 3 hours for oil change."
+   → NEGATIVE (53.8%)
+
+✅ "Worst car ever, breaks down all the time"
+   → NEGATIVE (89.1%)
+
+✅ "Horrible experience, would not recommend"
+   → NEGATIVE (77.7%)
+
+✅ "Poor quality, very disappointed"
+   → NEGATIVE (65.5%)
+
+✅ "Great car, love it!"
+   → POSITIVE (96.3%)
+
+✅ "Excellent service and quality"
+   → POSITIVE (62.2%)
+
+⚠️ "It's okay, nothing special"
+   → POSITIVE (46.9%) - có thể cần điều chỉnh cho neutral
+
+================================================================================
+LƯU Ý
+================================================================================
+
+- Model đã được cân bằng dữ liệu để xử lý tốt cả 3 class
+- Hiệu suất tốt nhất với NEGATIVE (94.6% F1)
+- Model có thể được train lại bằng cách chạy: python train_model.py
+- Để sử dụng model trong web: python chatbox_server.py
+
+================================================================================

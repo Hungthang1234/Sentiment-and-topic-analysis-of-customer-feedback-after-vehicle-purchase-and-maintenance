@@ -1,0 +1,473 @@
+================================================================================
+                   HƯỚNG DẪN SỬ DỤNG HỆ THỐNG
+            PHÂN TÍCH CẢM XÚC VÀ ĐÁNH GIÁ XE HƠI (Sentiment Analysis)
+================================================================================
+
+📋 MỤC LỤC:
+1. Giới thiệu dự án
+2. Cấu trúc thư mục
+3. Cài đặt môi trường
+4. Hướng dẫn sử dụng chi tiết
+5. Các tệp python và chức năng
+6. Khắc phục sự cố
+7. Tùy chỉnh và mở rộng
+
+================================================================================
+1. GIỚI THIỆU DỰ ÁN
+================================================================================
+
+🎯 MỤC ĐÍCH:
+Xây dựng hệ thống phân tích cảm xúc (Sentiment Analysis) để:
+- Phân loại bình luận/đánh giá về xe hơi thành 3 loại: POSITIVE, NEUTRAL, NEGATIVE
+- Đề xuất rating sao (1-5 sao) dựa trên cảm xúc được phân tích
+- Hiển thị độ tin cậy (xác suất) của mỗi phân loại
+
+✨ TÍNH NĂNG CHÍNH:
+- 🤖 Phân tích cảm xúc tự động từ văn bản
+- ⭐ Đề xuất rating tự động (1-5 sao)
+- 📊 Hiển thị độ tin cậy của dự đoán (%)
+- 💬 Giao diện web đẹp, dễ sử dụng
+- 🚀 Xử lý nhanh chóng, kết quả tức thì
+
+================================================================================
+2. CẤU TRÚC THƯ MỤC
+================================================================================
+
+ThucTapTotNghiep-master/
+│
+├── 📄 README.md                          # Tài liệu chính (tiếng Việt)
+├── 📄 HUONG_DAN_SU_DUNG.txt             # File này
+├── 📄 train_model.py                     # Script train model
+├── 📄 chatbox_server.py                  # Web server (giao diện)
+├── 📄 quick_chatbox.py                   # Chatbox nhanh (dùng Gradio)
+├── 📄 train_and_chat.py                  # Kết hợp train + chat
+├── 📄 sentiment_&_topic_analysis_4.ipynb # Jupyter notebook phân tích
+│
+├── 📁 models/                            # Thư mục chứa model đã train
+│   └── sentiment_model.pkl               # Model machine learning (TF-IDF + Logistic Regression)
+│
+└── 📁 Đánh giá và xếp hạng xe hơi/      # Dữ liệu training (CSV files)
+    ├── Scraped_Car_Review_*.csv
+    ├── Scrapped_Car_Reviews_*.csv
+    └── [40+ files từ các hãng xe khác nhau]
+
+📊 TỔNG CỘNG: ~3,300 records từ 40+ hãng xe
+- Dữ liệu: Bình luận, rating từ trang review xe
+- Định dạng: CSV (contains reviews, ratings)
+- Sử dụng: Huấn luyện mô hình phân loại
+
+================================================================================
+3. CÀI ĐẶT MÔI TRƯỜNG
+================================================================================
+
+📌 BƯỚC 1: KIỂM TRA PHIÊN BẢN PYTHON
+────────────────────────────────────
+- Yêu cầu: Python 3.10 trở lên
+- Kiểm tra: Mở cmd và gõ: python --version
+
+📌 BƯỚC 2: CÀI ĐẶT CÁC THƯ VIỆN CẦN THIẾT
+──────────────────────────────────────────
+Mở cmd ở thư mục dự án và chạy:
+
+pip install pandas
+pip install numpy
+pip install scikit-learn
+pip install joblib
+pip install gradio (chỉ cần nếu dùng quick_chatbox.py)
+
+Hoặc cài hết cùng lúc:
+pip install pandas numpy scikit-learn joblib gradio
+
+📌 BƯỚC 3: KIỂM TRA MÔI TRƯỜNG
+──────────────────────────────
+Chạy lệnh Python để kiểm tra:
+python -c "import pandas; import numpy; import sklearn; import joblib; print('✓ Tất cả thư viện OK')"
+
+⚠️  LƯU Ý VỀ ĐƯỜNG DẪN:
+────────────────────────
+Trong các file .py, có các đường dẫn cứng (hardcoded path):
+- DATA_DIR: Đường dẫn đến folder CSV (Đánh giá và xếp hạng xe hơi)
+- MODEL_PATH: Đường dẫn đến model.pkl
+
+CẦN CHỈNH SỬA các đường dẫn này để phù hợp với máy của bạn:
+
+VÍ DỤ: Thay đổi trong train_model.py từ:
+DATA_DIR = r"c:\Users\ADMIN\Downloads\ThucTap-20251120T185101Z-1-001\ThucTap\Đánh giá và xếp hạng xe hơi"
+MODEL_PATH = r"c:\Users\ADMIN\Downloads\ThucTap-20251120T185101Z-1-001\ThucTap\models\sentiment_model.pkl"
+
+Thành:
+DATA_DIR = r"c:\Users\ASUS\Downloads\ThucTapTotNghiep-master\Đánh giá và xếp hạng xe hơi"
+MODEL_PATH = r"c:\Users\ASUS\Downloads\ThucTapTotNghiep-master\models\sentiment_model.pkl"
+
+================================================================================
+4. HƯỚNG DẪN SỬ DỤNG CHI TIẾT
+================================================================================
+
+🚀 PHƯƠNG ÁN 1: TRAIN MODEL + GIAO DIỆN WEB (Khuyên dùng)
+═════════════════════════════════════════════════════════
+
+BƯỚC 1: HUẤN LUYỆN MODEL (Lần đầu tiên hoặc khi thay đổi dữ liệu)
+─────────────────────────────────────────────────────────────
+Mở cmd ở thư mục dự án và chạy:
+    python train_model.py
+
+Điều này sẽ:
+✓ Load tất cả 40+ CSV files từ folder "Đánh giá và xếp hạng xe hơi"
+✓ Xử lý và làm sạch dữ liệu (normalize text, xóa HTML, v.v.)
+✓ Gắn nhãn (labeling): Chuyển rating → sentiment (positive/neutral/negative)
+✓ Train mô hình: TF-IDF Vectorizer + Logistic Regression
+✓ Đánh giá model (accuracy, F1-score)
+✓ Lưu model vào: models/sentiment_model.pkl
+✓ Lưu vectorizer (TF-IDF) kèm model
+
+📊 Kết quả mong đợi:
+- Accuracy: ~78%
+- F1-macro: ~60%
+- Phân bố dữ liệu: Positive 64%, Neutral 32%, Negative 4%
+- Thời gian: ~1-2 phút tùy máy
+- Dung lượng model: ~5-10 MB
+
+BƯỚC 2: KHỞI ĐỘNG GIAO DIỆN WEB
+───────────────────────────────
+Chạy lệnh:
+    python chatbox_server.py
+
+Bạn sẽ thấy:
+    Loading model...
+    ✓ Model loaded successfully!
+    Starting server at http://localhost:8000
+    
+(Nếu thay port, chỉnh ở cuối file: run_server(8000) → run_server(8080) v.v.)
+
+BƯỚC 3: TRUY CẬP GIAO DIỆN
+──────────────────────────
+Mở trình duyệt (Chrome, Firefox, Edge v.v.) và truy cập:
+    http://localhost:8000
+
+Bạn sẽ thấy:
+- Ô nhập text (input field) để nhập bình luận
+- Nút "Phân Tích" hoặc bấm Ctrl+Enter
+- Kết quả hiển thị: Cảm xúc, Rating, Độ tin cậy (%)
+
+BƯỚC 4: SỬ DỤNG
+──────────────
+1. Nhập bình luận về xe vào ô text, ví dụ:
+   "This car is amazing! Great performance and comfort"
+   
+2. Bấm nút "Phân Tích" hoặc Ctrl+Enter
+
+3. Xem kết quả:
+   Cảm xúc: POSITIVE
+   Rating: 4-5 ⭐ (Tích cực)
+   Độ tin cậy:
+   - Positive: 92%
+   - Neutral: 6%
+   - Negative: 2%
+
+BƯỚC 5: DỪNG SERVER
+───────────────────
+- Bấm Ctrl+C trong cmd
+- Hoặc đóng cmd window
+
+
+🚀 PHƯƠNG ÁN 2: CHATBOX NHANH VỚI GRADIO
+════════════════════════════════════════
+
+Chạy lệnh:
+    python quick_chatbox.py
+
+Điều này sẽ:
+✓ Train model tự động (nếu chưa có)
+✓ Mở giao diện Gradio tại http://localhost:7860
+✓ Giao diện đẹp hơn, tương tác tốt hơn
+
+✅ Ưu điểm: Giao diện Gradio đẹp, modern
+❌ Nhược điểm: Cần cài gradio, chậm hơn web server
+
+
+🚀 PHƯƠNG ÁN 3: TRAIN + CHAT KẾT HỢP
+═════════════════════════════════════
+
+Chạy lệnh:
+    python train_and_chat.py
+
+Kết hợp cả training và chatbox trong một script.
+
+
+🚀 PHƯƠNG ÁN 4: PHÂN TÍCH TRONG JUPYTER NOTEBOOK
+═════════════════════════════════════════════════
+
+Chạy lệnh:
+    jupyter notebook sentiment_&_topic_analysis_4.ipynb
+
+Để phân tích chi tiết và vẽ biểu đồ.
+
+================================================================================
+5. CÁC TỆP PYTHON VÀ CHỨC NĂNG
+================================================================================
+
+📄 train_model.py
+────────────────
+✓ CHỨC NĂNG CHÍNH:
+  - Load tất cả CSV files từ folder dữ liệu
+  - Xử lý dữ liệu: normalize text, xóa HTML, URL
+  - Gắn nhãn: rating → sentiment (pos/neu/neg)
+  - Train model: TF-IDF (max_features=5000) + Logistic Regression
+  - Đánh giá: accuracy, F1-score, classification report
+  - Lưu model: models/sentiment_model.pkl
+
+✓ CẤU HÌNH CÓ THỂ THAY ĐỔI:
+  - MAX_SAMPLES = 10000 (tăng/giảm số dữ liệu train)
+  - RANDOM_STATE = 42 (seed cho reproducibility)
+  - DATA_DIR, MODEL_PATH (đường dẫn)
+
+⏱️ THỜI GIAN: ~1-2 phút
+
+
+📄 chatbox_server.py
+─────────────────────
+✓ CHỨC NĂNG CHÍNH:
+  - Load model từ file .pkl
+  - Tạo HTTP server tại port 8000
+  - Phục vụ giao diện HTML/CSS/JS
+  - API endpoint: /predict (POST request)
+  - Xử lý predict sentiment từ user input
+  - Normalize text trước predict
+
+✓ CẤU TRÚC:
+  - BaseHTTPRequestHandler xử lý request
+  - HTML embedded trong Python string
+  - JavaScript xử lý interaction phía client
+  - JSON response từ server
+
+✓ PORT: 8000 (có thể thay đổi ở cuối file)
+
+✓ ENDPOINT:
+  GET / → Trả về HTML
+  POST /predict → Nhận JSON {text: "..."}, trả về {sentiment, rating, probs}
+
+
+📄 quick_chatbox.py
+────────────────────
+✓ CHỨC NĂNG:
+  - Kết hợp train + Gradio interface
+  - Dùng Gradio để tạo UI web nhanh
+  - Tự động train model nếu chưa có
+  - Port: 7860
+
+✓ CỰU HÌNH:
+  MODEL_PATH = ...sentiment_model_quick.pkl
+
+
+📄 train_and_chat.py
+─────────────────────
+✓ CHỨC NĂNG:
+  - Kết hợp train_model.py + quick_chatbox.py
+  - Train model trước, sau đó mở Gradio chat
+
+================================================================================
+6. KHẮC PHỤC SỰ CỐ
+================================================================================
+
+❌ LỖI 1: "Lỗi: Không tìm thấy model"
+───────────────────────────────────────
+Nguyên nhân: Model chưa được train, hoặc đường dẫn sai
+
+Giải pháp:
+1. Chạy: python train_model.py (để train model)
+2. Kiểm tra file models/sentiment_model.pkl có tồn tại không
+3. Kiểm tra đường dẫn MODEL_PATH trong chatbox_server.py
+
+❌ LỖI 2: "ModuleNotFoundError: No module named 'pandas'"
+──────────────────────────────────────────────────────────
+Nguyên nhân: Chưa cài thư viện
+
+Giải pháp:
+pip install pandas numpy scikit-learn joblib
+
+❌ LỖI 3: "Không tìm thấy CSV files"
+──────────────────────────────────────
+Nguyên nhân: Đường dẫn DATA_DIR sai
+
+Giải pháp:
+1. Kiểm tra folder "Đánh giá và xếp hạng xe hơi" có tồn tại không
+2. Sửa DATA_DIR trong train_model.py để đúng đường dẫn trên máy
+
+❌ LỖI 4: "Port 8000 already in use"
+──────────────────────────────────────
+Nguyên nhân: Port 8000 đang được dùng bởi chương trình khác
+
+Giải pháp:
+1. Tìm chương trình dùng port 8000 và đóng nó
+2. Hoặc thay port khác trong chatbox_server.py:
+   run_server(8001)  # Thay 8000 → 8001
+
+❌ LỖI 5: "Connection refused - http://localhost:8000"
+──────────────────────────────────────────────────────
+Nguyên nhân: Server chưa khởi động
+
+Giải pháp:
+1. Chạy: python chatbox_server.py
+2. Chờ thấy "Starting server at http://localhost:8000"
+3. Sau đó mở trình duyệt
+
+❌ LỖI 6: Model train chậm / Máy lag
+───────────────────────────────────────
+Nguyên nhân: Quá nhiều dữ liệu
+
+Giải pháp:
+1. Giảm MAX_SAMPLES trong train_model.py
+   MAX_SAMPLES = 5000 (thay vì 10000)
+2. Hoặc xóa một số CSV files không cần thiết
+
+================================================================================
+7. TUỲ CHỈNH VÀ MỞ RỘNG
+================================================================================
+
+🔧 TUỲ CHỈNH 1: THAY ĐỔI PORT SERVER
+─────────────────────────────────────
+File: chatbox_server.py
+Dòng cuối cùng:
+    run_server(8000)  # Thay 8000 → port khác, ví dụ 5000
+
+🔧 TUỲ CHỈNH 2: THAY ĐỔI CỎN DỮ LIỆU
+────────────────────────────────────
+File: train_model.py
+Dòng:
+    MAX_SAMPLES = 10000  # Thay số này
+
+Ví dụ:
+    MAX_SAMPLES = 5000   # Ít hơn, train nhanh hơn
+    MAX_SAMPLES = 50000  # Nhiều hơn, độ chính xác tốt hơn
+
+🔧 TUỲ CHỈNH 3: THAY ĐỔI NGƯỠNG PHÂN LOẠI
+──────────────────────────────────────────
+File: train_model.py, hàm rating_to_sentiment()
+Hiện tại:
+    if val <= 2.0: return "negative"
+    elif val >= 4.0: return "positive"
+    else: return "neutral"
+
+Có thể thay đổi thành:
+    if val <= 2.5: return "negative"
+    elif val >= 3.5: return "positive"
+    else: return "neutral"
+
+🔧 TUỲ CHỈNH 4: THÊM CSS/JS ĐẸP HƠN
+──────────────────────────────────
+File: chatbox_server.py
+Sửa phần HTML (khoảng 200 dòng đầu) để thêm CSS
+
+🔧 MỞ RỘNG 1: THÊM MỌI TÍNH NĂNG MỚI
+───────────────────────────────────────
+- Lưu lịch sử dự đoán vào database
+- Thêm authentication (login)
+- Export kết quả sang Excel/PDF
+- Thêm chart biểu đồ
+- API cho mobile app
+
+================================================================================
+8. VÍ DỤ THỰC TẾ
+================================================================================
+
+📝 VÍ DỤ 1: BÌNH LUẬN TÍCH CỰC
+──────────────────────────────
+Input:
+"This car is amazing! Great fuel efficiency, smooth ride, and excellent customer service. Highly recommend!"
+
+Output:
+Cảm xúc: POSITIVE
+Rating: 4-5 ⭐ (Tích cực)
+Độ tin cậy:
+- Positive: 95%
+- Neutral: 4%
+- Negative: 1%
+
+
+📝 VÍ DỤ 2: BÌNH LUẬN TIÊU CỰC
+──────────────────────────────
+Input:
+"Terrible car! Engine keeps failing, service is awful, and parts are expensive. Never buy this brand!"
+
+Output:
+Cảm xúc: NEGATIVE
+Rating: 1-2 ⭐ (Tiêu cực)
+Độ tin cậy:
+- Negative: 88%
+- Neutral: 10%
+- Positive: 2%
+
+
+📝 VÍ DỤ 3: BÌNH LUẬN TRUNG LẬP
+───────────────────────────────
+Input:
+"This car has four wheels and an engine. It drives. The color is blue."
+
+Output:
+Cảm xúc: NEUTRAL
+Rating: 3 ⭐ (Trung lập)
+Độ tin cậy:
+- Neutral: 72%
+- Positive: 18%
+- Negative: 10%
+
+================================================================================
+9. THÔNG TIN KỸ THUẬT
+================================================================================
+
+🔬 MÔ HÌNH MACHINE LEARNING:
+─────────────────────────────
+Loại: Sentiment Classification (Phân loại cảm xúc)
+Pipeline: TF-IDF Vectorizer + Logistic Regression
+
+✓ TF-IDF (Term Frequency-Inverse Document Frequency):
+  - Max features: 5000 (từ vựng tối đa)
+  - Loại bỏ stopwords tiếng Anh
+  - Xử lý n-grams
+
+✓ Logistic Regression:
+  - Algorithm: Supervised Learning
+  - Classes: 3 (positive, neutral, negative)
+  - Max iterations: 1000
+
+📊 PERFORMANCE:
+───────────────
+Dataset: ~3,300 records (từ 40+ hãng xe)
+Train/Test split: 80%/20%
+
+Accuracy: ~78%
+F1-macro: ~60%
+
+Phân bố:
+- Positive: 64% (2,100+ records)
+- Neutral: 32% (1,000+ records)
+- Negative: 4% (150+ records)
+
+📁 DỮ LIỆU:
+───────────
+Format: CSV (Comma-Separated Values)
+Columns: review (hoặc text), rating (hoặc score)
+Source: Car review websites
+Total: 40+ files, mỗi file từ 50-500 records
+
+================================================================================
+10. LIÊN HỆ VÀ HỖ TRỢ
+================================================================================
+
+📧 LIÊN HỆ:
+Nếu gặp vấn đề, hãy kiểm tra:
+1. Phiên bản Python (3.10+)
+2. Tất cả thư viện đã cài chưa
+3. Đường dẫn DATA_DIR và MODEL_PATH
+4. Model đã train chưa (file models/sentiment_model.pkl)
+
+📚 TÀI LIỆU THAM KHẢO:
+- Python: https://www.python.org/
+- Scikit-learn: https://scikit-learn.org/
+- Pandas: https://pandas.pydata.org/
+- Gradio: https://gradio.app/
+
+================================================================================
+                         HẾT HƯỚNG DẪN
+            Chúc bạn sử dụng dự án thành công! 🚗🚀
+================================================================================

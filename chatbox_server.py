@@ -8,8 +8,13 @@ import joblib
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import json
 import urllib.parse
+import webbrowser
+import threading
+from training_logger import get_latest_training_info
 
-MODEL_PATH = r"c:\Users\ADMIN\Downloads\ThucTap-20251120T185101Z-1-001\ThucTap\models\sentiment_model.pkl"
+# Lấy đường dẫn thư mục hiện tại
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "models", "sentiment_model.pkl")
 
 # Load model
 print("Loading model...")
@@ -251,6 +256,12 @@ HTML_TEMPLATE = """
         <h1>🚗 AI Đánh Giá Xe Hơi</h1>
         <p class="subtitle">Phân tích cảm xúc và đề xuất rating cho bình luận về xe</p>
         
+        <!-- Model Info Section -->
+        <div id="modelInfo" style="background: #f0f7ff; padding: 15px; border-radius: 10px; margin-bottom: 20px; font-size: 0.9em;">
+            <div style="font-weight: 600; color: #667eea; margin-bottom: 8px;">📊 Thông tin Model</div>
+            <div id="modelInfoContent" style="color: #555;">Đang tải...</div>
+        </div>
+        
         <div class="input-section">
             <label for="reviewText">Nhập bình luận của bạn:</label>
             <textarea id="reviewText" placeholder="Ví dụ: This car is amazing! Great fuel efficiency and smooth ride..."></textarea>
@@ -298,6 +309,35 @@ HTML_TEMPLATE = """
     </div>
     
     <script>
+        // Load model info khi trang load
+        async function loadModelInfo() {
+            try {
+                const response = await fetch('/api/model-info');
+                const data = await response.json();
+                
+                if (data && data.total_samples) {
+                    const info = `
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                            <div><strong>Tổng mẫu:</strong> ${data.total_samples.toLocaleString()}</div>
+                            <div><strong>F1-Score:</strong> ${(data.models.LogisticRegression.f1_macro * 100).toFixed(1)}%</div>
+                            <div><strong>Train:</strong> ${data.train_samples.toLocaleString()} samples</div>
+                            <div><strong>Test:</strong> ${data.test_samples.toLocaleString()} samples</div>
+                            <div><strong>Hãng xe:</strong> ${data.num_files} brands</div>
+                            <div><strong>Cập nhật:</strong> ${data.timestamp}</div>
+                        </div>
+                    `;
+                    document.getElementById('modelInfoContent').innerHTML = info;
+                } else {
+                    document.getElementById('modelInfoContent').innerHTML = 'Model đã được load';
+                }
+            } catch (error) {
+                document.getElementById('modelInfoContent').innerHTML = 'Không thể tải thông tin model';
+            }
+        }
+        
+        // Load khi trang load
+        window.addEventListener('DOMContentLoaded', loadModelInfo);
+        
         function fillExample(element) {
             document.getElementById('reviewText').value = element.textContent.trim();
         }
@@ -379,6 +419,17 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.send_header('Content-type', 'text/html; charset=utf-8')
             self.end_headers()
             self.wfile.write(HTML_TEMPLATE.encode('utf-8'))
+        elif path == '/api/model-info':
+            # API để lấy thông tin model
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json; charset=utf-8')
+            self.end_headers()
+            
+            info = get_latest_training_info()
+            if info:
+                self.wfile.write(json.dumps(info, ensure_ascii=False).encode('utf-8'))
+            else:
+                self.wfile.write(json.dumps({'error': 'No training info available'}).encode('utf-8'))
         else:
             self.send_response(404)
             self.end_headers()
@@ -422,9 +473,22 @@ class RequestHandler(BaseHTTPRequestHandler):
 def run_server(port=8000):
     server_address = ('', port)
     httpd = HTTPServer(server_address, RequestHandler)
-    print(f"\n✓ Server đang chạy tại: http://localhost:{port}")
-    print("📝 Mở trình duyệt và truy cập URL trên để sử dụng chatbox")
+    url = f"http://localhost:{port}"
+    
+    print(f"\n✓ Server đang chạy tại: {url}")
+    print("📝 Trình duyệt sẽ tự động mở sau 2 giây...")
     print("⌨️  Nhấn Ctrl+C để dừng server\n")
+    
+    # Tự động mở trình duyệt sau 2 giây
+    def open_browser():
+        try:
+            import time
+            time.sleep(2)
+            webbrowser.open(url)
+        except Exception as e:
+            print(f"Không thể mở trình duyệt tự động: {e}")
+    
+    threading.Thread(target=open_browser, daemon=True).start()
     
     try:
         httpd.serve_forever()

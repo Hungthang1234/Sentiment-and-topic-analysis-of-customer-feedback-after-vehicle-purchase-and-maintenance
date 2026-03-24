@@ -1,0 +1,180 @@
+================================================================================
+            TỔNG KẾT TRAINING - MULTI-MODEL APPROACH
+================================================================================
+
+📅 Ngày: 14/12/2025
+📚 Phương pháp: Áp dụng kỹ thuật từ notebook sentiment_&_topic_analysis_4.ipynb
+
+================================================================================
+CẢI TIẾN SO VỚI PHIÊN BẢN TRƯỚC
+================================================================================
+
+✅ Sử dụng nhiều model và so sánh hiệu suất
+✅ Áp dụng GroupShuffleSplit (optional) để tránh data leakage giữa các hãng
+✅ Tính toán class weights để xử lý imbalanced data
+✅ Tăng số features: max_features=200,000 (từ 50,000)
+✅ Cải thiện logic chọn cột dữ liệu
+✅ Tự động phát hiện và trích xuất brand từ filename
+
+================================================================================
+DỮ LIỆU
+================================================================================
+
+Nguồn: 15 CSV files từ "Đánh giá và xếp hạng xe hơi"
+Tổng samples: 11,196 (sau cân bằng)
+Phân bố:
+  - Negative: 3,732 (33.3%)
+  - Neutral:  3,732 (33.3%)
+  - Positive: 3,732 (33.3%)
+
+Train/Test split: 80/20 (Stratified)
+  - Train: 8,956 samples
+  - Test:  2,240 samples
+
+Các hãng xe: Dodge, Ferrari, Fiat, Ford, Genesis, Hummer, Hyundai, 
+             Infiniti, Isuzu, Jaguar, Jeep, Kia, Land Rover, Lexus
+
+================================================================================
+KẾT QUẢ CÁC MODEL
+================================================================================
+
+MODEL 1: TF-IDF + LinearSVC
+─────────────────────────────
+  • F1-Macro:    95.92% ⭐⭐⭐
+  • F1-Negative: 98.61%
+  • F1-Neutral:  94.28%
+  • F1-Positive: 94.88%
+  • Accuracy:    95.94%
+
+Confusion Matrix:
+  [[743   0   3]     neg: 743/746 correct
+   [ 13 684  50]     neu: 684/747 correct
+   [  5  20 722]]    pos: 722/747 correct
+
+MODEL 2: TF-IDF + Logistic Regression (Default)
+─────────────────────────────────────────────────
+  • F1-Macro:    91.71% ⭐⭐
+  • F1-Negative: 95.15%
+  • F1-Neutral:  88.48%
+  • F1-Positive: 91.51%
+  • Accuracy:    91.87%
+
+Confusion Matrix:
+  [[746   0   0]     neg: 746/746 correct (100%!)
+   [ 49 595 103]     neu: 595/747 correct
+   [ 27   3 717]]    pos: 717/747 correct
+
+================================================================================
+CHỌN MODEL MẶC ĐỊNH
+================================================================================
+
+✅ Model mặc định: TF-IDF + Logistic Regression (m2_tfidf_logreg.pkl)
+
+Lý do:
+  • Có predict_proba() để hiển thị độ tin cậy
+  • Hiệu suất tốt (91.7% F1)
+  • Nhanh hơn LinearSVC khi inference
+  • Phát hiện negative tốt (95.15% F1, 100% recall)
+
+Model LinearSVC tuy có F1 cao hơn (95.9%) nhưng không có probability output.
+
+================================================================================
+KIỂM THỬ THỰC TÊ
+================================================================================
+
+Test cases:
+
+✅ "The service was terrible, waited 3 hours for oil change."
+   → NEGATIVE (59.1%) ✓
+
+✅ "Worst car ever, breaks down all the time"
+   → NEGATIVE (85.6%) ✓
+
+✅ "Horrible experience, would not recommend"
+   → NEGATIVE (77.9%) ✓
+
+✅ "Poor quality, very disappointed"
+   → NEGATIVE (66.1%) ✓
+
+✅ "Great car, love it!"
+   → POSITIVE (89.1%) ✓
+
+✅ "Excellent service and quality"
+   → POSITIVE (63.0%) ✓
+
+⚠️ "It's okay, nothing special"
+   → POSITIVE (40.2%) - Có thể cần điều chỉnh ngưỡng
+
+================================================================================
+CÁC FILE MODEL
+================================================================================
+
+models/
+  ├── sentiment_model.pkl         (2.36 MB) - Model mặc định (LogReg)
+  ├── m1_tfidf_linearsvc.pkl     (2.36 MB) - LinearSVC (F1: 95.9%)
+  ├── m2_tfidf_logreg.pkl        (2.36 MB) - LogReg (F1: 91.7%)
+  └── backups/
+      └── sentiment_model_20251214_211513.pkl (2.36 MB)
+
+================================================================================
+SO SÁNH VỚI PHIÊN BẢN TRƯỚC
+================================================================================
+
+Metric               | Old Model | New Model (LogReg) | New Model (LinearSVC)
+---------------------|-----------|--------------------|-----------------------
+F1-Macro             | 90.9%     | 91.7%  (+0.8%)    | 95.9%  (+5.0%) ⭐
+F1-Negative          | 94.6%     | 95.2%  (+0.6%)    | 98.6%  (+4.0%)
+Accuracy             | 91.0%     | 91.9%  (+0.9%)    | 95.9%  (+4.9%)
+Model Size           | 3.00 MB   | 2.36 MB (-21%)    | 2.36 MB (-21%)
+Max Features         | 50,000    | 200,000 (+300%)   | 200,000 (+300%)
+
+================================================================================
+KỸ THUẬT ÁP DỤNG TỪ NOTEBOOK
+================================================================================
+
+1. ✅ Multi-model comparison (LinearSVC vs LogReg)
+2. ✅ GroupShuffleSplit option (tắt cho production)
+3. ✅ Class weight computation
+4. ✅ Brand extraction and tracking
+5. ✅ Confusion matrix analysis
+6. ✅ Detailed evaluation metrics
+
+Chưa áp dụng:
+- ❌ DistilBERT fine-tuning (cần GPU, quá nặng)
+- ❌ BERTopic (cần thư viện bổ sung)
+- ❌ Segment classification (service vs purchase)
+
+================================================================================
+HƯỚNG DẪN SỬ DỤNG
+================================================================================
+
+1. Training thông thường (nhanh, F1: 91%):
+   python train_model.py
+
+2. Training với multi-model (so sánh, F1: 96%):
+   python train_model_advanced.py
+
+3. Chạy web interface:
+   python chatbox_server.py
+   hoặc: .\run_web.bat
+
+4. Test model:
+   python test_model.py
+
+5. Quản lý model:
+   python manage_model.py info
+   python manage_model.py backup
+   python manage_model.py list
+
+================================================================================
+KẾT LUẬN
+================================================================================
+
+✅ Model đã được cải thiện đáng kể với kỹ thuật từ notebook
+✅ Có 2 model tùy chọn: LinearSVC (cao nhất) và LogReg (cân bằng)
+✅ Model hoạt động tốt trên dữ liệu thực tế
+✅ Có hệ thống backup và quản lý version
+
+🎯 Model sẵn sàng cho production!
+
+================================================================================

@@ -1,0 +1,132 @@
+================================================================================
+                    HƯỚNG DẪN SỬ DỤNG NHANH
+            HỆ THỐNG PHÂN TÍCH CẢM XÚC XE HƠI (Sentiment Analysis)
+================================================================================
+
+🎯 DỰ ÁN LÀM GÌ?
+Phân loại bình luận xe hơi thành: POSITIVE (tích cực), NEUTRAL (trung lập), NEGATIVE (tiêu cực)
+Đề xuất rating sao (1-5 ⭐) dựa trên cảm xúc
+
+================================================================================
+CÀI ĐẶT NHANH
+================================================================================
+
+1. Mở Command Prompt (cmd) ở thư mục dự án
+
+2. Cài đặt thư viện:
+   pip install pandas numpy scikit-learn joblib
+
+================================================================================
+CÁCH CHẠY
+================================================================================
+
+🚀 CÁCH 1: GIAO DIỆN WEB (Khuyên dùng)
+────────────────────────────────────
+
+**CÁCH NHANH NHẤT: Chạy file BAT**
+  Double-click: run_web.bat
+  (Tự động train model nếu chưa có, và mở web)
+
+**HOẶC thủ công:**
+
+BƯỚC 1: Train model (lần đầu tiên)
+  python train_model.py
+  (Chờ đến khi xong, ~1-2 phút)
+
+BƯỚC 2: Chạy server
+  python chatbox_server.py
+  (Trình duyệt tự động mở http://localhost:8000)
+
+BƯỚC 3: Nhập bình luận và click "Phân Tích"
+  Xem kết quả: Cảm xúc, Rating, Độ tin cậy (%)
+
+BƯỚC 4: Dừng - bấm Ctrl+C trong cmd
+
+
+🚀 CÁCH 2: Gradio (đẹp hơn)
+──────────────────────────
+  pip install gradio
+  python quick_chatbox.py
+  (Mở http://localhost:7860)
+
+================================================================================
+QUẢN LÝ MODEL
+================================================================================
+
+📦 Xem thông tin model:
+   python manage_model.py info
+
+💾 Backup model:
+   python manage_model.py backup
+
+📋 Liệt kê các backup:
+   python manage_model.py list
+
+♻️ Khôi phục từ backup:
+   python manage_model.py restore <filename>
+
+🔄 Train lại model:
+   python train_model.py
+   (Model cũ sẽ bị ghi đè)
+
+📁 Vị trí lưu trữ:
+   - Model chính: models/sentiment_model.pkl
+   - Backup: models/backups/
+   - Thông tin: models/MODEL_INFO.txt
+
+================================================================================
+CẤU TRÚC THƯ MỤC
+================================================================================
+
+📁 ThucTapTotNghiep-master/
+   ├── train_model.py           ← Chạy này đầu tiên (train model)
+   ├── chatbox_server.py        ← Chạy này thứ 2 (web interface)
+   ├── quick_chatbox.py         ← Hoặc chạy cái này (Gradio)
+   ├── models/
+   │   └── sentiment_model.pkl  ← Model (được tạo sau khi train)
+   └── Đánh giá và xếp hạng xe hơi/
+       └── *.csv                ← Dữ liệu (40+ file)
+
+================================================================================
+CÁC LỖI THƯỜNG GẶP
+================================================================================
+
+❌ "Không tìm thấy model"
+→ Chạy: python train_model.py trước
+
+❌ "Port 8000 already in use"
+→ Thay port khác: chỉnh run_server(8000) → run_server(8001) trong chatbox_server.py
+
+❌ "No module named 'pandas'"
+→ Chạy: pip install pandas numpy scikit-learn joblib
+
+❌ "Connection refused"
+→ Kiểm tra server đã chạy chưa? Phải chạy python chatbox_server.py trước
+
+================================================================================
+VÍ DỤ NHANH
+================================================================================
+
+INPUT: "This car is amazing! Great performance"
+OUTPUT:
+  Cảm xúc: POSITIVE
+  Rating: 4-5 ⭐
+  Độ tin cậy: Positive 92%, Neutral 6%, Negative 2%
+
+INPUT: "Terrible car, engine broken"
+OUTPUT:
+  Cảm xúc: NEGATIVE
+  Rating: 1-2 ⭐
+  Độ tin cậy: Negative 85%, Neutral 12%, Positive 3%
+
+================================================================================
+TÙỲ CHỈNH PORT
+================================================================================
+
+Mở file: chatbox_server.py
+Tìm dòng cuối: run_server(8000)
+Thay thành: run_server(5000)  ← Hoặc port khác
+
+Sau đó truy cập: http://localhost:5000
+
+

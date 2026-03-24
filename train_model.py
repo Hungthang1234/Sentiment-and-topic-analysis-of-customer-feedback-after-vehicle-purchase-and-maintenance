@@ -2,6 +2,7 @@
 Simple Flask web app để đánh giá sentiment của car reviews
 """
 import os
+import sys
 import glob
 import re
 import warnings
@@ -14,12 +15,20 @@ from sklearn.pipeline import Pipeline
 from sklearn.metrics import classification_report, f1_score
 import joblib
 
+# Fix encoding cho Windows console
+if sys.platform == 'win32':
+    sys.stdout.reconfigure(encoding='utf-8')  # type: ignore
+    sys.stderr.reconfigure(encoding='utf-8')  # type: ignore
+
 warnings.filterwarnings('ignore')
 
 # ===== CẤU HÌNH =====
-DATA_DIR = r"c:\Users\ADMIN\Downloads\ThucTap-20251120T185101Z-1-001\ThucTap\Đánh giá và xếp hạng xe hơi"
-MODEL_PATH = r"c:\Users\ADMIN\Downloads\ThucTap-20251120T185101Z-1-001\ThucTap\models\sentiment_model.pkl"
+# Lấy đường dẫn thư mục hiện tại
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "Đánh giá và xếp hạng xe hơi")
+MODEL_PATH = os.path.join(BASE_DIR, "models", "sentiment_model.pkl")
 RANDOM_STATE = 42
+MAX_SAMPLES = 15000  # Tăng số lượng mẫu để model học tốt hơn
 MAX_SAMPLES = 10000
 
 # ===== HÀM TIỆN ÍCH =====
@@ -49,7 +58,7 @@ def rating_to_sentiment(r):
 
 def load_sample_data():
     """Load một số file CSV làm mẫu"""
-    files = glob.glob(os.path.join(DATA_DIR, "*.csv"))[:10]
+    files = glob.glob(os.path.join(DATA_DIR, "*.csv"))[:15]  # Tăng số file để có nhiều dữ liệu hơn
     
     print(f"Đang load {len(files)} CSV files...")
     
@@ -59,7 +68,7 @@ def load_sample_data():
             df = None
             for encoding in ['utf-8', 'utf-8-sig', 'latin-1', 'cp1252']:
                 try:
-                    df = pd.read_csv(filepath, encoding=encoding, on_bad_lines='skip', nrows=500)
+                    df = pd.read_csv(filepath, encoding=encoding, on_bad_lines='skip', nrows=1000)  # Tăng số dòng mỗi file
                     break
                 except:
                     continue
@@ -70,17 +79,29 @@ def load_sample_data():
             text_col = None
             rating_col = None
             
+            # Tìm cột Review chính xác (không phải Review_Date)
             for col in df.columns:
-                col_lower = col.lower()
-                if text_col is None and any(x in col_lower for x in ['review', 'text', 'comment']):
-                    text_col = col
+                col_lower = col.lower().strip()
+                # Ưu tiên cột có tên chính xác 'review', 'text', 'comment'
+                if text_col is None:
+                    if col_lower in ['review', 'text', 'comment', 'content']:
+                        text_col = col
+                    elif 'review' in col_lower and 'date' not in col_lower and 'title' not in col_lower:
+                        text_col = col
+                
                 if rating_col is None and any(x in col_lower for x in ['rating', 'star', 'score']):
                     rating_col = col
             
+            # Nếu không tìm thấy, lấy cột text dài nhất
             if text_col is None:
-                text_col = df.select_dtypes(include=['object']).columns[0]
+                text_cols = df.select_dtypes(include=['object']).columns.tolist()
+                if len(text_cols) > 0:
+                    # Chọn cột có độ dài trung bình lớn nhất
+                    text_col = max(text_cols, key=lambda c: df[c].astype(str).str.len().mean())  # type: ignore
+                else:
+                    continue  # Skip file if no text columns found
             
-            if rating_col:
+            if rating_col and text_col:
                 df['text_clean'] = df[text_col].apply(normalize_text)
                 df['rating'] = pd.to_numeric(df[rating_col], errors='coerce')
                 df['sentiment'] = df['rating'].apply(rating_to_sentiment)
@@ -99,10 +120,25 @@ def load_sample_data():
     
     combined = pd.concat(all_data, ignore_index=True)
     
-    if len(combined) > MAX_SAMPLES:
-        combined = combined.sample(MAX_SAMPLES, random_state=RANDOM_STATE)
+    # Cân bằng dữ liệu - oversample các class thiểu số
+    print("\n===== CÂN BẰNG DỮ LIỆU =====")
+    sentiment_counts = combined['sentiment'].value_counts()
+    max_count = min(sentiment_counts.max(), MAX_SAMPLES // 3)  # Giới hạn mỗi class
     
-    print(f"\nTổng: {len(combined)} records")
+    balanced_data = []
+    for sentiment in ['negative', 'neutral', 'positive']:
+        subset = combined[combined['sentiment'] == sentiment]
+        if len(subset) < max_count:
+            # Oversample nếu ít
+            subset = subset.sample(max_count, replace=True, random_state=RANDOM_STATE)
+        else:
+            # Undersample nếu nhiều
+            subset = subset.sample(max_count, random_state=RANDOM_STATE)
+        balanced_data.append(subset)
+    
+    combined = pd.concat(balanced_data, ignore_index=True).sample(frac=1, random_state=RANDOM_STATE)
+    
+    print(f"Tổng sau cân bằng: {len(combined)} records")
     print(f"Phân bố:\n{combined['sentiment'].value_counts()}")
     
     return combined
@@ -113,6 +149,12 @@ def train_model(df):
     
     X = df['text']
     y = df['sentiment']
+    
+    # Debug: Kiểm tra dữ liệu trước khi train
+    print(f"\n🔍 Kiểm tra dữ liệu train:")
+    print(f"Sample texts (first 3):")
+    for i, (text, sent) in enumerate(zip(X.head(3), y.head(3))):
+        print(f"  [{sent}] {text[:80]}...")
     
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=RANDOM_STATE, stratify=y
@@ -152,11 +194,7 @@ def train_model(df):
 def main():
     print("===== TRAINING SENTIMENT MODEL =====\n")
     
-    if os.path.exists(MODEL_PATH):
-        print(f"Model đã tồn tại tại: {MODEL_PATH}")
-        print("Xóa file này nếu muốn train lại.")
-        return
-    
+    # Kiểm tra và train lại nếu cần
     df = load_sample_data()
     model = train_model(df)
     print("\n✓ Hoàn tất!")
